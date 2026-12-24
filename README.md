@@ -824,23 +824,23 @@ public static class IdentityServerConstants
     │    to Google        │                               │                       │
     │    /authorize       │                               │                       │
     │                     │                               │                       │
-    │─────────────────────────────────────────────────────▶                       │
-    │                                         Google login page                   │
-    │                                         User authenticates                  │
-    │◀─────────────────────────────────────────────────────│                      │
+    │────────────────────────────────────────────────────▶│                       │
+    │                     │             Google login page │                       │
+    │                     │            User authenticates │                       │
+    │◀────────────────────────────────────────────────────│                       │
     │     302 to /signin-google?code=xxx&state=yyy        │                       │
     │                     │                               │                       │
-    │── GET /signin-google ▶│                             │                       │
+    │─ GET /signin-google▶│                               │                       │
     │   (OIDC handler)    │                               │                       │
     │                     │                               │                       │
     │         ┌───────────┴───────────┐                   │                       │
     │         │ OpenIdConnectHandler  │                   │                       │
-    │         │ - Exchange code ──────────────────────────▶                       │
-    │         │                       ◀── id_token ───────│                       │
+    │         │ - Exchange code       ├──────────────────▶│                       │
+    │         │                       │◀── id_token ──────│                       │
     │         │ - Validate id_token   │                   │                       │
     │         │ - Extract claims      │                   │                       │
     │         │ - Write external      │                   │   ┌─────────────────┐ │
-    │         │   cookie ─────────────────────────────────────▶idsrv.external   │ │
+    │         │   cookie              ├───────────────────┼──▶│idsrv.external   │ │
     │         │ - Redirect to         │                   │   │(Google claims)  │ │
     │         │   RedirectUri         │                   │   └─────────────────┘ │
     │         └───────────┬───────────┘                   │                       │
@@ -848,17 +848,18 @@ public static class IdentityServerConstants
     │◀── 302 Redirect ────│                               │                       │
     │    /externallogin/  │                               │                       │
     │    callback         │                               │                       │
-    │                     │                               │                       │
-    │── GET /externallogin/callback ─▶│                   │                       │
+    │ GET /externallogin/ │                               │                       │
+    │ callback            │                               │                       │
+    │────────────────────▶│                               │                       │
     │                     │                               │                       │
     │         ┌───────────┴───────────┐                   │                       │
     │         │ Callback.cshtml.cs    │                   │                       │
-    │         │ 1. AuthenticateAsync  │◀──────────────────────(read idsrv.external)
-    │         │    (ExternalCookie)   │                   │                       │
+    │         │ 1. AuthenticateAsync  │◀──────────────────┼───────────────────────│
+    │         │    (ExternalCookie)   │                   │  read idsrv.external  │
     │         │ 2. Extract claims     │                   │                       │
     │         │ 3. Find/create user   │                   │                       │
     │         │ 4. SignInAsync        │                   │   ┌─────────────────┐ │
-    │         │    (local cookie) ────────────────────────────▶idsrv            │ │
+    │         │    (local cookie)     ├───────────────────┼──▶│idsrv            │ │
     │         │ 5. SignOutAsync       │                   │   │(local session)  │ │
     │         │    (delete external   │                   │   │idp="Google"     │ │
     │         │     cookie)           │                   │   └─────────────────┘ │
@@ -1211,7 +1212,7 @@ private static void AddExternalIdentityProviders(this WebApplicationBuilder buil
     │         │    ("idsrv.external")       │            │
     │         │                             │            │
     │         │ ══════════════════════════  │            │
-    │         │ COOKIE CREATED HERE! 🍪     │            │
+    │         │ COOKIE CREATED HERE!        │            │
     │         │ idsrv.external now exists   │            │
     │         │ ══════════════════════════  │            │
     │         │                             │            │
