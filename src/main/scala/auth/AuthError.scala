@@ -9,18 +9,48 @@ import scala.concurrent.duration.FiniteDuration
   * diagnostic detail is routed separately through [[AuthEvents]] so it reaches logs and metrics but never the HTTP
   * response.
   */
-sealed abstract class AuthError extends Product with Serializable derives CanEqual
-
-object AuthError {
+enum AuthError derives CanEqual {
 
   /** No `Authorization` credentials were presented. */
-  case object MissingToken extends AuthError
+  case MissingToken
 
   /** The request shape itself is unacceptable — for example the access token was passed in the query string (forbidden
     * by OAuth 2.1, and a leak vector via logs, referrers and browser history) or multiple credentials were supplied.
     * RFC 6750 `invalid_request`, answered with 400.
     */
-  final case class InvalidRequest(reason: String) extends AuthError
+  case InvalidRequest(reason: String)
+
+  /** The token failed structural, signature, type, claims or sender-constraint validation, or has been revoked. RFC
+    * 6750 `invalid_token`.
+    */
+  case InvalidToken(reason: String)
+
+  /** The DPoP proof JWT accompanying the request was missing, malformed, stale, replayed or otherwise invalid. RFC 9449
+    * `invalid_dpop_proof`.
+    */
+  case InvalidDpopProof(reason: String)
+
+  /** The token is valid but does not carry the scopes the route requires. RFC 6750 `insufficient_scope`. */
+  case InsufficientScope(required: Set[String])
+
+  /** The token is valid but the user's authentication does not meet the route's step-up requirements (`acr` value
+    * and/or `auth_time` freshness). RFC 9470 `insufficient_user_authentication`.
+    */
+  case InsufficientUserAuthentication(acrValues: Set[String], maxAge: Option[FiniteDuration])
+
+  /** Validation could not be performed at all (for example the JWKS endpoint was unreachable and no cached keys were
+    * available). The middleware fails closed and answers 503 rather than guessing.
+    */
+  case ValidationUnavailable
+}
+
+/** The fixed reasons each case is raised with.
+  *
+  * These live in the enum's companion rather than in the cases themselves because an enum case may not carry a body of
+  * its own; each object below is the generated case class's companion, so `AuthError.InvalidToken.Malformed` reads
+  * exactly as it did before this was an enum.
+  */
+object AuthError {
 
   object InvalidRequest {
     val TokenInQuery: InvalidRequest =
@@ -28,11 +58,6 @@ object AuthError {
     val MultipleCredentials: InvalidRequest =
       InvalidRequest("multiple authorization credentials were presented")
   }
-
-  /** The token failed structural, signature, type, claims or sender-constraint validation, or has been revoked. RFC
-    * 6750 `invalid_token`.
-    */
-  final case class InvalidToken(reason: String) extends AuthError
 
   object InvalidToken {
     val Malformed: InvalidToken = InvalidToken("token is malformed")
@@ -59,32 +84,10 @@ object AuthError {
       InvalidToken("this resource requires sender-constrained (DPoP or certificate-bound) access tokens")
   }
 
-  /** The DPoP proof JWT accompanying the request was missing, malformed, stale, replayed or otherwise invalid. RFC 9449
-    * `invalid_dpop_proof`.
-    */
-  final case class InvalidDpopProof(reason: String) extends AuthError
-
   object InvalidDpopProof {
     val Missing: InvalidDpopProof = InvalidDpopProof("DPoP proof is missing")
     val Malformed: InvalidDpopProof = InvalidDpopProof("DPoP proof is malformed")
     val Rejected: InvalidDpopProof = InvalidDpopProof("DPoP proof validation failed")
     val Replayed: InvalidDpopProof = InvalidDpopProof("DPoP proof has already been used")
   }
-
-  /** The token is valid but does not carry the scopes the route requires. RFC 6750 `insufficient_scope`.
-    */
-  final case class InsufficientScope(required: Set[String]) extends AuthError
-
-  /** The token is valid but the user's authentication does not meet the route's step-up requirements (`acr` value
-    * and/or `auth_time` freshness). RFC 9470 `insufficient_user_authentication`.
-    */
-  final case class InsufficientUserAuthentication(
-      acrValues: Set[String],
-      maxAge: Option[FiniteDuration]
-  ) extends AuthError
-
-  /** Validation could not be performed at all (for example the JWKS endpoint was unreachable and no cached keys were
-    * available). The middleware fails closed and answers 503 rather than guessing.
-    */
-  case object ValidationUnavailable extends AuthError
 }

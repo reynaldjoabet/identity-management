@@ -249,16 +249,14 @@ package object domain {
       dpopProof: Option[DpopProofJwt]
   )
 
-  sealed trait ClientAuthentication
-
-  object ClientAuthentication {
-    final case class PrivateKeyJwt(
-        assertion: SignedJwt
-    ) extends ClientAuthentication
-
-    final case class MutualTls(
-        certificateThumbprint: CertificateThumbprint
-    ) extends ClientAuthentication
+  /** How the client proved its identity at the token endpoint.
+    *
+    * An enum rather than a sealed trait: the list is closed and ours, neither case carries members of its own, and it
+    * sits beside [[ClientAuthenticationMethod]], which is already an enum.
+    */
+  enum ClientAuthentication derives CanEqual {
+    case PrivateKeyJwt(assertion: SignedJwt)
+    case MutualTls(certificateThumbprint: CertificateThumbprint)
   }
 
   type DpopProofJwt = DpopProofJwt.T
