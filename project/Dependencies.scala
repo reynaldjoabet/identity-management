@@ -7,7 +7,7 @@ object Dependencies {
     // --- ZIO ecosystem ---
     val zio = "2.1.27"
     val zioJson = "1.1.3"
-    val zioHttp = "3.12.0"
+    val zioHttp = "3.12.1"
     val zioLogging = "2.5.4"
     val zioConfig = "4.1.2"
     val zioSchema = "1.9.2"
@@ -26,7 +26,7 @@ object Dependencies {
     val catsEffect = "3.7.1"
     val fs2 = "3.16.0"
     val fs2Kafka = "4.3.0"
-    val chimney = "2.1.2"
+    val chimney = "2.1.3"
     val iron = "3.4.1"
     val hedgehog = "0.15.1"
     val scalacheck = "1.20.0"
